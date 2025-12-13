@@ -1,17 +1,6 @@
-"use client"
-
-import type { LucideIcon } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 
-interface StatCardProps {
-  title: string
-  value: string
-  subtitle: string
-  icon: LucideIcon
-  color: "blue" | "green" | "teal" | "orange"
-}
-
-export default function StatCard({ title, value, subtitle, icon: Icon, color }: StatCardProps) {
+export default function StatCard({ title, value, subtitle, icon: Icon, color }) {
   const colorClasses = {
     blue: "bg-info-light text-info",
     green: "bg-success-light text-success",
@@ -36,3 +25,4 @@ export default function StatCard({ title, value, subtitle, icon: Icon, color }: 
     </Card>
   )
 }
+

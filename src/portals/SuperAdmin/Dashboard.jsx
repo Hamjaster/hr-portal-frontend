@@ -1,5 +1,3 @@
-"use client"
-
 import { Building2, Users, CheckCircle, AlertCircle } from "lucide-react"
 import StatCard from "./components/stat-card"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -12,28 +10,28 @@ export default function Dashboard() {
       value: "48",
       subtitle: "Active organizations",
       icon: Building2,
-      color: "blue" as const,
+      color: "blue",
     },
     {
       title: "Total Users",
       value: "1,248",
       subtitle: "Across all tenants",
       icon: Users,
-      color: "green" as const,
+      color: "green",
     },
     {
       title: "Active Licenses",
       value: "42",
       subtitle: "6 expiring soon",
       icon: CheckCircle,
-      color: "teal" as const,
+      color: "teal",
     },
     {
       title: "Pending Actions",
       value: "12",
       subtitle: "Require attention",
       icon: AlertCircle,
-      color: "orange" as const,
+      color: "orange",
     },
   ]
 
@@ -105,3 +103,4 @@ export default function Dashboard() {
     </div>
   )
 }
+

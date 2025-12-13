@@ -1,6 +1,3 @@
-"use client"
-
-import type React from "react"
 import { useState, useEffect } from "react"
 import {
   Dialog,
@@ -15,24 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 
-interface Tenant {
-  id: string
-  organizationName: string
-  managerEmail: string
-  domain: string
-  address: string
-  licenseExpiry: string
-  isDeleted: boolean
-}
-
-interface TenantModalProps {
-  mode: "create" | "edit" | "view"
-  tenant: Tenant | null
-  onClose: () => void
-  onSave: (tenant: Partial<Tenant>) => void
-}
-
-export default function TenantModal({ mode, tenant, onClose, onSave }: TenantModalProps) {
+export default function TenantModal({ mode, tenant, onClose, onSave }) {
   const [formData, setFormData] = useState({
     organizationName: "",
     managerEmail: "",
@@ -53,7 +33,7 @@ export default function TenantModal({ mode, tenant, onClose, onSave }: TenantMod
     }
   }, [tenant])
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e) => {
     e.preventDefault()
     onSave(formData)
   }
@@ -168,3 +148,4 @@ export default function TenantModal({ mode, tenant, onClose, onSave }: TenantMod
     </Dialog>
   )
 }
+

@@ -1,5 +1,3 @@
-"use client"
-
 import { useState } from "react"
 import { Plus, Search, Pencil, Trash2, Eye } from "lucide-react"
 import TenantModal from "./components/tenant-modal"
@@ -19,23 +17,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 
-interface Tenant {
-  id: string
-  organizationName: string
-  managerEmail: string
-  domain: string
-  address: string
-  licenseExpiry: string
-  isDeleted: boolean
-}
-
 export default function TenantManagement() {
   const [searchQuery, setSearchQuery] = useState("")
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [modalMode, setModalMode] = useState<"create" | "edit" | "view">("create")
-  const [selectedTenant, setSelectedTenant] = useState<Tenant | null>(null)
-  const [tenantToDelete, setTenantToDelete] = useState<string | null>(null)
-  const [tenants, setTenants] = useState<Tenant[]>([
+  const [modalMode, setModalMode] = useState("create")
+  const [selectedTenant, setSelectedTenant] = useState(null)
+  const [tenantToDelete, setTenantToDelete] = useState(null)
+  const [tenants, setTenants] = useState([
     {
       id: "1",
       organizationName: "Acme Corporation",
@@ -80,13 +68,13 @@ export default function TenantManagement() {
     setIsModalOpen(true)
   }
 
-  const handleView = (tenant: Tenant) => {
+  const handleView = (tenant) => {
     setModalMode("view")
     setSelectedTenant(tenant)
     setIsModalOpen(true)
   }
 
-  const handleEdit = (tenant: Tenant) => {
+  const handleEdit = (tenant) => {
     setModalMode("edit")
     setSelectedTenant(tenant)
     setIsModalOpen(true)
@@ -99,9 +87,9 @@ export default function TenantManagement() {
     }
   }
 
-  const handleSave = (tenant: Partial<Tenant>) => {
+  const handleSave = (tenant) => {
     if (modalMode === "create") {
-      const newTenant: Tenant = {
+      const newTenant = {
         id: String(tenants.length + 1),
         organizationName: tenant.organizationName || "",
         managerEmail: tenant.managerEmail || "",
@@ -125,7 +113,7 @@ export default function TenantManagement() {
         tenant.managerEmail.toLowerCase().includes(searchQuery.toLowerCase())),
   )
 
-  const isExpiringSoon = (date: string) => {
+  const isExpiringSoon = (date) => {
     const expiry = new Date(date)
     const today = new Date()
     const daysUntilExpiry = Math.ceil((expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
@@ -247,3 +235,4 @@ export default function TenantManagement() {
     </div>
   )
 }
+

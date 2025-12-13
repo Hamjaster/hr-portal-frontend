@@ -1,15 +1,8 @@
-"use client"
-
 import { Building2, LayoutDashboard, Users, Settings } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 
-interface SidebarProps {
-  currentView: "dashboard" | "tenants"
-  onViewChange: (view: "dashboard" | "tenants") => void
-}
-
-export default function Sidebar({ currentView, onViewChange }: SidebarProps) {
+export default function Sidebar({ currentView, onViewChange }) {
   const menuItems = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "tenants", label: "Tenant Management", icon: Building2 },
@@ -32,7 +25,7 @@ export default function Sidebar({ currentView, onViewChange }: SidebarProps) {
           {menuItems.map((item) => (
             <li key={item.id}>
               <Button
-                onClick={() => onViewChange(item.id as "dashboard" | "tenants")}
+                onClick={() => onViewChange(item.id)}
                 variant={currentView === item.id ? "default" : "ghost"}
                 className="w-full justify-start gap-3"
               >
@@ -54,3 +47,4 @@ export default function Sidebar({ currentView, onViewChange }: SidebarProps) {
     </aside>
   )
 }
+
