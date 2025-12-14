@@ -12,23 +12,25 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 
-export default function TenantModal({ mode, tenant, onClose, onSave }) {
+export default function TenantModal({ mode, tenant, onClose, onSave, isLoading = false }) {
   const [formData, setFormData] = useState({
-    organizationName: "",
+    name: "",
     managerEmail: "",
     domain: "",
     address: "",
     licenseExpiry: "",
+    logoUrl: "",
   })
 
   useEffect(() => {
     if (tenant) {
       setFormData({
-        organizationName: tenant.organizationName,
-        managerEmail: tenant.managerEmail,
-        domain: tenant.domain,
-        address: tenant.address,
-        licenseExpiry: tenant.licenseExpiry,
+        name: tenant.name || "",
+        managerEmail: tenant.managerEmail || "",
+        domain: tenant.domain || "",
+        address: tenant.address || "",
+        licenseExpiry: tenant.licenseExpiry ? tenant.licenseExpiry.split("T")[0] : "",
+        logoUrl: tenant.logoUrl || "",
       })
     }
   }, [tenant])
@@ -63,15 +65,15 @@ export default function TenantModal({ mode, tenant, onClose, onSave }) {
         <form onSubmit={handleSubmit}>
           <div className="space-y-5 py-4">
             <div className="space-y-2">
-              <Label htmlFor="organizationName">
+              <Label htmlFor="name">
                 Organization Name <span className="text-destructive">*</span>
               </Label>
               <Input
-                id="organizationName"
+                id="name"
                 type="text"
-                value={formData.organizationName}
-                onChange={(e) => setFormData({ ...formData, organizationName: e.target.value })}
-                disabled={isReadOnly}
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                disabled={isReadOnly || isLoading}
                 required
                 placeholder="Enter organization name"
               />
@@ -86,7 +88,7 @@ export default function TenantModal({ mode, tenant, onClose, onSave }) {
                 type="email"
                 value={formData.managerEmail}
                 onChange={(e) => setFormData({ ...formData, managerEmail: e.target.value })}
-                disabled={isReadOnly}
+                disabled={isReadOnly || isLoading}
                 required
                 placeholder="manager@company.com"
               />
@@ -101,7 +103,7 @@ export default function TenantModal({ mode, tenant, onClose, onSave }) {
                 type="text"
                 value={formData.domain}
                 onChange={(e) => setFormData({ ...formData, domain: e.target.value })}
-                disabled={isReadOnly}
+                disabled={isReadOnly || isLoading}
                 required
                 placeholder="company.com"
               />
@@ -115,10 +117,22 @@ export default function TenantModal({ mode, tenant, onClose, onSave }) {
                 id="address"
                 value={formData.address}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                disabled={isReadOnly}
+                disabled={isReadOnly || isLoading}
                 required
                 rows={3}
                 placeholder="Enter full address"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="logoUrl">Logo URL (Optional)</Label>
+              <Input
+                id="logoUrl"
+                type="url"
+                value={formData.logoUrl}
+                onChange={(e) => setFormData({ ...formData, logoUrl: e.target.value })}
+                disabled={isReadOnly || isLoading}
+                placeholder="https://example.com/logo.png"
               />
             </div>
 
@@ -131,17 +145,21 @@ export default function TenantModal({ mode, tenant, onClose, onSave }) {
                 type="date"
                 value={formData.licenseExpiry}
                 onChange={(e) => setFormData({ ...formData, licenseExpiry: e.target.value })}
-                disabled={isReadOnly}
+                disabled={isReadOnly || isLoading}
                 required
               />
             </div>
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
               {isReadOnly ? "Close" : "Cancel"}
             </Button>
-            {!isReadOnly && <Button type="submit">{mode === "create" ? "Create Tenant" : "Save Changes"}</Button>}
+            {!isReadOnly && (
+              <Button type="submit" disabled={isLoading}>
+                {isLoading ? "Saving..." : mode === "create" ? "Create Tenant" : "Save Changes"}
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import { useDispatch, useSelector } from "react-redux"
 import { Plus, Search, Pencil, Trash2, Eye } from "lucide-react"
 import TenantModal from "./components/tenant-modal"
 import { Button } from "@/components/ui/button"
@@ -16,51 +17,55 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { useToast } from "@/hooks/use-toast"
+import {
+  fetchTenants,
+  createTenant,
+  updateTenant,
+  deleteTenant,
+  clearError,
+  clearSuccessMessage,
+} from "@/store/slices/tenantSlice"
 
 export default function TenantManagement() {
+  const dispatch = useDispatch()
+  const { toast } = useToast()
+  const { tenants, total, isLoading, isCreating, isUpdating, isDeleting, error, successMessage } = useSelector(
+    (state) => state.tenants
+  )
+
   const [searchQuery, setSearchQuery] = useState("")
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [modalMode, setModalMode] = useState("create")
   const [selectedTenant, setSelectedTenant] = useState(null)
   const [tenantToDelete, setTenantToDelete] = useState(null)
-  const [tenants, setTenants] = useState([
-    {
-      id: "1",
-      organizationName: "Acme Corporation",
-      managerEmail: "john.doe@acmecorp.com",
-      domain: "acmecorp.com",
-      address: "123 Business St, San Francisco, CA 94105",
-      licenseExpiry: "2025-06-30",
-      isDeleted: false,
-    },
-    {
-      id: "2",
-      organizationName: "Tech Solutions Inc",
-      managerEmail: "sarah.smith@techsolutions.com",
-      domain: "techsolutions.com",
-      address: "456 Innovation Ave, Austin, TX 78701",
-      licenseExpiry: "2024-12-25",
-      isDeleted: false,
-    },
-    {
-      id: "3",
-      organizationName: "Global Enterprises",
-      managerEmail: "michael.brown@globalent.com",
-      domain: "globalent.com",
-      address: "789 Corporate Blvd, New York, NY 10001",
-      licenseExpiry: "2024-12-30",
-      isDeleted: false,
-    },
-    {
-      id: "4",
-      organizationName: "Innovation Labs",
-      managerEmail: "emily.davis@innolabs.com",
-      domain: "innolabs.com",
-      address: "321 Tech Park, Seattle, WA 98101",
-      licenseExpiry: "2025-01-05",
-      isDeleted: false,
-    },
-  ])
+
+  // Fetch tenants on component mount
+  useEffect(() => {
+    dispatch(fetchTenants())
+  }, [dispatch])
+
+  // Handle success/error messages
+  useEffect(() => {
+    if (successMessage) {
+      toast({
+        title: "Success",
+        description: successMessage,
+      })
+      dispatch(clearSuccessMessage())
+    }
+  }, [successMessage, toast, dispatch])
+
+  useEffect(() => {
+    if (error) {
+      toast({
+        title: "Error",
+        description: error,
+        variant: "destructive",
+      })
+      dispatch(clearError())
+    }
+  }, [error, toast, dispatch])
 
   const handleCreate = () => {
     setModalMode("create")
@@ -80,44 +85,60 @@ export default function TenantManagement() {
     setIsModalOpen(true)
   }
 
-  const handleDeleteConfirm = () => {
+  const handleDeleteConfirm = async () => {
     if (tenantToDelete) {
-      setTenants(tenants.map((t) => (t.id === tenantToDelete ? { ...t, isDeleted: true } : t)))
+      await dispatch(deleteTenant(tenantToDelete))
       setTenantToDelete(null)
+      // Refresh the list
+      dispatch(fetchTenants())
     }
   }
 
-  const handleSave = (tenant) => {
+  const handleSave = async (tenant) => {
     if (modalMode === "create") {
-      const newTenant = {
-        id: String(tenants.length + 1),
-        organizationName: tenant.organizationName || "",
-        managerEmail: tenant.managerEmail || "",
-        domain: tenant.domain || "",
-        address: tenant.address || "",
-        licenseExpiry: tenant.licenseExpiry || "",
-        isDeleted: false,
+      const result = await dispatch(createTenant(tenant))
+      if (!result.error) {
+        setIsModalOpen(false)
+        // Refresh the list
+        dispatch(fetchTenants())
       }
-      setTenants([...tenants, newTenant])
     } else if (modalMode === "edit" && selectedTenant) {
-      setTenants(tenants.map((t) => (t.id === selectedTenant.id ? { ...t, ...tenant } : t)))
+      const result = await dispatch(updateTenant({ id: selectedTenant.id, tenantData: tenant }))
+      if (!result.error) {
+        setIsModalOpen(false)
+        // Refresh the list
+        dispatch(fetchTenants())
+      }
     }
-    setIsModalOpen(false)
   }
 
   const filteredTenants = tenants.filter(
     (tenant) =>
-      !tenant.isDeleted &&
-      (tenant.organizationName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        tenant.domain.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        tenant.managerEmail.toLowerCase().includes(searchQuery.toLowerCase())),
+      tenant.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      tenant.domain?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      tenant.managerEmail?.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
   const isExpiringSoon = (date) => {
+    if (!date) return false
     const expiry = new Date(date)
     const today = new Date()
     const daysUntilExpiry = Math.ceil((expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-    return daysUntilExpiry <= 30
+    return daysUntilExpiry <= 30 && daysUntilExpiry >= 0
+  }
+
+  const isExpired = (date) => {
+    if (!date) return false
+    const expiry = new Date(date)
+    const today = new Date()
+    return expiry < today
+  }
+
+  const getLicenseStatus = (tenant) => {
+    if (!tenant.isActive) return { label: "Inactive", variant: "secondary" }
+    if (tenant.isLicenseExpired || isExpired(tenant.licenseExpiry)) return { label: "Expired", variant: "destructive" }
+    if (tenant.isLicenseExpiringSoon || isExpiringSoon(tenant.licenseExpiry)) return { label: "Expiring Soon", variant: "secondary" }
+    return { label: "Active", variant: "default" }
   }
 
   return (
@@ -127,7 +148,7 @@ export default function TenantManagement() {
           <h1 className="text-2xl font-bold text-foreground text-balance">Tenant Management</h1>
           <p className="text-muted-foreground mt-1">Manage organizations and their configurations</p>
         </div>
-        <Button onClick={handleCreate}>
+        <Button onClick={handleCreate} disabled={isCreating}>
           <Plus className="w-5 h-5 mr-2" />
           Create Tenant
         </Button>
@@ -160,53 +181,76 @@ export default function TenantManagement() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredTenants.map((tenant) => (
-                <TableRow key={tenant.id}>
-                  <TableCell className="font-medium">{tenant.organizationName}</TableCell>
-                  <TableCell className="text-muted-foreground">{tenant.managerEmail}</TableCell>
-                  <TableCell className="text-muted-foreground">{tenant.domain}</TableCell>
-                  <TableCell>{new Date(tenant.licenseExpiry).toLocaleDateString()}</TableCell>
-                  <TableCell>
-                    <Badge variant={isExpiringSoon(tenant.licenseExpiry) ? "secondary" : "default"}>
-                      {isExpiringSoon(tenant.licenseExpiry) ? "Expiring Soon" : "Active"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center justify-end gap-2">
-                      <Button variant="ghost" size="icon" onClick={() => handleView(tenant)} title="View Details">
-                        <Eye className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" onClick={() => handleEdit(tenant)} title="Edit Tenant">
-                        <Pencil className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setTenantToDelete(tenant.id)}
-                        title="Delete Tenant"
-                      >
-                        <Trash2 className="w-4 h-4 text-destructive" />
-                      </Button>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-8">
+                    <div className="flex items-center justify-center">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                      <span className="ml-3 text-muted-foreground">Loading tenants...</span>
                     </div>
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : filteredTenants.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-8">
+                    <p className="text-muted-foreground">No tenants found matching your search.</p>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredTenants.map((tenant) => {
+                  const status = getLicenseStatus(tenant)
+                  return (
+                    <TableRow key={tenant.id}>
+                      <TableCell className="font-medium">{tenant.name}</TableCell>
+                      <TableCell className="text-muted-foreground">{tenant.managerEmail}</TableCell>
+                      <TableCell className="text-muted-foreground">{tenant.domain}</TableCell>
+                      <TableCell>
+                        {tenant.licenseExpiry ? new Date(tenant.licenseExpiry).toLocaleDateString() : "N/A"}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={status.variant}>{status.label}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center justify-end gap-2">
+                          <Button variant="ghost" size="icon" onClick={() => handleView(tenant)} title="View Details">
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleEdit(tenant)}
+                            title="Edit Tenant"
+                            disabled={isUpdating}
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setTenantToDelete(tenant.id)}
+                            title="Delete Tenant"
+                            disabled={isDeleting}
+                          >
+                            <Trash2 className="w-4 h-4 text-destructive" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })
+              )}
             </TableBody>
           </Table>
         </div>
 
-        {filteredTenants.length === 0 && (
-          <div className="p-12 text-center">
-            <p className="text-muted-foreground">No tenants found matching your search.</p>
+        {!isLoading && (
+          <div className="p-4 border-t flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">
+              Showing <span className="font-medium">{filteredTenants.length}</span> of{" "}
+              <span className="font-medium">{total}</span> tenants
+            </p>
           </div>
         )}
-
-        <div className="p-4 border-t flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            Showing <span className="font-medium">{filteredTenants.length}</span> of{" "}
-            <span className="font-medium">{tenants.filter((t) => !t.isDeleted).length}</span> tenants
-          </p>
-        </div>
       </Card>
 
       {isModalOpen && (
@@ -215,6 +259,7 @@ export default function TenantManagement() {
           tenant={selectedTenant}
           onClose={() => setIsModalOpen(false)}
           onSave={handleSave}
+          isLoading={isCreating || isUpdating}
         />
       )}
 
@@ -227,8 +272,10 @@ export default function TenantManagement() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm}>Delete</AlertDialogAction>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} disabled={isDeleting}>
+              {isDeleting ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
